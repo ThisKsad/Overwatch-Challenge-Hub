@@ -185,3 +185,6 @@ a.back { text-decoration: none; }
 .bingo-art { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: 138px; height: 138px; }
 .bingo-art i { border-radius: 4px; background: var(--surface); border: 1px solid var(--line); }
 .bingo-art i.d { background: color-mix(in srgb, var(--accent-fill) 55%, var(--surface)); border-color: var(--accent-fill); }
+.potg-art { display: grid; justify-items: center; gap: 4px; color: var(--accent-fill); }
+.potg-art svg { width: 84px; height: 84px; filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--accent-fill) 45%, transparent)); }
+.potg-art span { font: 700 26px/1 var(--f-display); letter-spacing: 0.12em; }

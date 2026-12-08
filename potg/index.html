@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem("mystery-hub-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Play of the Game</title>
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0c1118">
+<meta name="apple-mobile-web-app-title" content="OW Hub">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Layout: leaderboard on top, sticky player tabs, then hero tiles grouped by class with a counter under each tile. */
+:root {
+  --bg: #eceff3;
+  --surface: #ffffff;
+  --surface2: #e2e6ed;
+  --line: #cdd3dd;
+  --fg: #121826;
+  --muted: #566074;
+  --accent: #a35f00;
+  --accent-fill: #f5a524;
+  --tank: #2f6fed;
+  --damage: #d9363e;
+  --support: #0f7d58;
+  --danger: #c0262d;
+  --good: #0f7d58;
+  --warn: #a35f00;
+  --f-display: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
+  --f-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1118;
+    --surface: #141b26;
+    --surface2: #1c2533;
+    --line: #2a3547;
+    --fg: #e7ecf4;
+    --muted: #8a97ad;
+    --accent: #ffb340;
+    --accent-fill: #ffb340;
+    --tank: #5b97ff;
+    --damage: #f0555c;
+    --support: #2fc795;
+    --danger: #e5484d;
+    --good: #2fc795;
+    --warn: #ffb340;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1118;
+  --surface: #141b26;
+  --surface2: #1c2533;
+  --line: #2a3547;
+  --fg: #e7ecf4;
+  --muted: #8a97ad;
+  --accent: #ffb340;
+  --accent-fill: #ffb340;
+  --tank: #5b97ff;
+  --damage: #f0555c;
+  --support: #2fc795;
+  --danger: #e5484d;
+  --good: #2fc795;
+  --warn: #ffb340;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.45;
+  padding-inline: 16px;
+  padding-block: 18px 40px;
+}
+button { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; }
+.back-link { display: inline-block; margin-bottom: 10px; color: var(--muted); font-size: 13px; text-decoration: none; }
+.back-link:hover { color: var(--fg); }
+.wrap { max-width: 1120px; margin: 0 auto; min-width: 0; }
+
+/* Header */
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.brand h1 {
+  margin: 0;
+  font: 700 clamp(36px, 9vw, 52px)/0.95 var(--f-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.brand p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sync { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.sync[data-state="live"] .dot { background: var(--good); }
+.sync[data-state="saving"] .dot { background: var(--warn); }
+.sync[data-state="error"] .dot, .sync[data-state="offline"] .dot { background: var(--danger); }
+.sync[data-state="viewonly"] .dot { background: var(--warn); }
+.icon-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--surface); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 12px; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.icon-btn:hover { background: var(--surface2); }
+.icon-btn svg { width: 16px; height: 16px; }
+.notice {
+  margin: 14px 0 0; padding: 10px 14px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn);
+  font-size: 14px;
+}
+
+/* Leaderboard */
+.board { display: flex; flex-direction: column; gap: 8px; margin-block: 22px 26px; padding: 0; list-style: none; }
+.board li { display: flex; order: 0; }
+.lb {
+  display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 2px 12px; align-items: center;
+  width: 100%; padding: 12px 14px; text-align: left;
+  background: var(--surface); color: inherit; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+}
+.lb:hover { border-color: var(--muted); }
+.lb[aria-current="true"] { border-color: var(--accent-fill); }
+.lb .rank { font: 700 24px/1 var(--f-display); color: var(--muted); grid-row: 1 / 3; font-variant-numeric: tabular-nums; }
+.lb .who { display: flex; align-items: baseline; gap: 10px; min-width: 0; font: 600 22px/1.1 var(--f-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.lb .lead {
+  font: 600 11px/1 var(--f-body); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 3px 8px;
+}
+.lb .tot { font: 700 32px/1 var(--f-display); color: var(--accent); text-align: right; font-variant-numeric: tabular-nums; }
+.lb .tot small { font: 500 12px var(--f-body); color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+.lb .sub { grid-column: 2 / 4; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lb .meter { grid-column: 1 / -1; margin-top: 8px; }
+
+.meter { height: 6px; border-radius: 99px; background: var(--surface2); overflow: hidden; }
+.meter > i { display: block; height: 100%; width: 0; background: var(--accent-fill); transition: width 0.25s ease; }
+
+/* Tabs */
+.tabs {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.tab {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 10px 6px 8px; background: transparent; color: var(--muted);
+  border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer;
+}
+.tab .tname { font: 600 22px/1.1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: anywhere; }
+.tab .tmeta { font-size: 12px; font-variant-numeric: tabular-nums; }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent-fill); }
+.tab:hover { color: var(--fg); }
+
+/* Panel */
+.panel { padding-block: 22px 8px; }
+.summary { display: flex; flex-wrap: wrap; gap: 14px 36px; align-items: flex-end; }
+.stat { display: flex; flex-direction: column; min-width: 0; }
+.stat .num { font: 700 clamp(40px, 11vw, 56px)/0.95 var(--f-display); font-variant-numeric: tabular-nums; }
+.stat .num.hot { color: var(--accent); }
+.stat .lbl { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.overall { margin-top: 16px; }
+.overall .meter { height: 10px; }
+.controls { margin-top: 14px; display: flex; }
+.chk { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; min-height: 32px; }
+.chk input { width: 18px; height: 18px; accent-color: var(--accent-fill); }
+
+.class { margin-top: 26px; }
+.class-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.class-head h2 { margin: 0; font: 700 28px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c); }
+.class-head .cnt { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.class .meter { height: 4px; margin-bottom: 14px; }
+.class .meter > i { background: var(--c); }
+.empty-note { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 10px; }
+.card { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tile {
+  position: relative; aspect-ratio: 1 / 1; max-width: 100%; overflow: hidden; border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--c);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--c) 88%, #fff), color-mix(in srgb, var(--c) 58%, #000));
+  filter: saturate(0.3); opacity: 0.78;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mono { font: 700 clamp(30px, 9vw, 40px)/1 var(--f-display); letter-spacing: 0.03em; color: #fff; opacity: 0.92; }
+.nm {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 6px 7px;
+  text-align: center; font-size: 13px; font-weight: 600; line-height: 1.15; color: #fff; overflow-wrap: anywhere;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.72));
+}
+.check {
+  position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; color: var(--c); display: grid; place-items: center;
+}
+.check svg { width: 14px; height: 14px; }
+.card:not(.done) .check { display: none; }
+.card.done .tile { filter: none; opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--c); }
+
+.ctr {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; height: 40px;
+}
+.step {
+  height: 38px; border: 0; background: transparent; color: var(--fg); border-radius: 7px;
+  font: 600 22px/1 var(--f-body); cursor: pointer;
+}
+.step[data-act="inc"] { color: var(--accent); }
+.step:hover:not(:disabled) { background: var(--surface2); }
+.step:disabled { opacity: 0.3; cursor: default; }
+.n { text-align: center; font: 700 24px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+
+.panel-foot { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; }
+.btn {
+  font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+}
+.btn:hover:not(:disabled) { background: var(--surface2); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.outline-danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger:hover { filter: brightness(1.08); background: var(--danger); }
+
+.page-foot { margin-top: 26px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+.linkish { background: none; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; }
+.linkish:hover:not(:disabled) { color: var(--danger); }
+.linkish:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
+
+/* Confirm dialog */
+.scrim {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
+  background: rgba(5, 8, 14, 0.62);
+}
+.dialog {
+  width: 100%; max-width: 420px; padding: 22px; border-radius: 12px;
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+.dialog h2 { margin: 0 0 8px; font: 700 28px/1.05 var(--f-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.dialog p { margin: 0 0 20px; color: var(--muted); }
+.dlg-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 8px;
+  background: var(--fg); color: var(--bg); font-size: 14px; font-weight: 500;
+}
+
+@media (max-width: 420px) {
+  .lb .tot small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter > i, .tile { transition: none; }
+}
+.winner { margin: 18px 0 0; padding: 22px 18px; border: 2px solid var(--accent-fill); border-radius: 12px; background: var(--surface); text-align: center; display: grid; gap: 10px; justify-items: center; position: relative; overflow: hidden; }
+.winner::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% -20%, color-mix(in srgb, var(--accent-fill) 30%, transparent), transparent 65%); pointer-events: none; }
+.winner > * { position: relative; }
+.winner .w-tag { font: 600 11px/1 var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 5px 10px; }
+.winner h2 { margin: 0; font: 700 clamp(40px, 11vw, 68px)/0.95 var(--f-display); letter-spacing: 0.03em; text-transform: uppercase; color: var(--accent); text-wrap: balance; }
+.winner p { margin: 0; max-width: 56ch; color: var(--muted); }
+.winner .w-rows { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.winner .w-rows span { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.winner .w-rows span.win { border-color: var(--accent-fill); font-weight: 600; }
+.winner .w-actions { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: center; align-items: center; margin-top: 4px; }
+@media (prefers-reduced-motion: no-preference) { .winner { animation: wpop 0.5s cubic-bezier(.3,1.4,.5,1); } @keyframes wpop { from { transform: scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } } }
+.winner .btn { font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-family: inherit; }
+.winner .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: #1a1203; font-size: 16px; padding: 11px 22px; }
+.winner .btn:disabled { opacity: 0.5; cursor: default; }
+.winner .linkish { background: none; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; font-family: inherit; }
+.rankmode { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 18px; }
+.rm-label { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.rm-btn { border: 1px solid var(--line, rgba(128,128,128,.35)); background: transparent; color: var(--muted); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+.rm-btn[aria-pressed="true"] { background: var(--accent, #f99e1a); color: #111; border-color: transparent; font-weight: 600; }
+.rm-note { font-size: 12px; color: var(--muted); flex-basis: 100%; }
+.rankmode + .board { margin-top: 10px; }
+.how { margin: 16px 0 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
+.how b { color: var(--accent); }
+.allbadge { margin: 14px 0 0; display: inline-block; font: 700 22px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); border: 2px solid var(--accent-fill); border-radius: 99px; padding: 8px 16px; }
+.lb .sub { overflow-wrap: anywhere; }
+.recent { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+.recent h2 { margin: 0 0 10px; font: 700 24px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.recent ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.recent li { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; border-top: 1px solid var(--line); padding-top: 6px; }
+.recent li span { color: var(--muted); font-size: 13px; }
+.recent li.none { color: var(--muted); border-top: 0; }
+a.linkish { text-decoration: underline; }
+a.linkish:hover { color: var(--fg); }
+</style>
+<body>
+<div class="wrap">
+  <a class="back-link" href="../">&larr; All game modes</a>
+  <header class="top">
+    <div class="brand">
+      <h1>Play of the Game</h1>
+      <p id="subtitle">Side challenge: collect a Play of the Game with every hero, in any mode.</p>
+    </div>
+    <div class="tools">
+      <span class="sync" id="sync" data-state="connecting" role="status"><span class="dot"></span><span id="syncText">Connecting…</span></span>
+      <button class="icon-btn" id="themeBtn" type="button"></button>
+    </div>
+  </header>
+  <p class="notice" id="notice" hidden></p>
+  <p class="how">Runs next to every mode. In Hunt, Wheel, Ladder and Bingo, tap the <b>POTG</b> button on the right edge, pick the hero, and it counts for the player selected there. You can also add or fix counts here.</p>
+
+  <div class="rankmode" role="group" aria-label="Ranking">
+    <span class="rm-label">Rank by</span>
+    <button type="button" class="rm-btn" data-mode="heroes" aria-pressed="true">Heroes</button>
+    <button type="button" class="rm-btn" data-mode="total" aria-pressed="false">Total POTGs</button>
+    <span class="rm-note" id="rmNote"></span>
+  </div>
+  <ol class="board" id="board" aria-label="Leaderboard"></ol>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Players"></div>
+  <main id="panels"></main>
+
+  <footer class="page-foot">
+    <span id="rosterNote"></span>
+    <a class="linkish" href="../stats/">See all-time stats</a>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../assets/heroes.js"></script>
+<script>
+(function () {
+  'use strict';
+  var SUPABASE_URL = 'https://dwsieddjvldzurosjdpp.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_SREC_XokfKppXeP7rTgnMQ_-2ZyEXMp';
+  var PLAYERS = [{ id: 'lukas', name: 'Lukas' }, { id: 'philipp', name: 'Philipp' }, { id: 'daniel', name: 'Daniel' }];
+  var CLASS_META = [['tank', 'Tank'], ['damage', 'Damage'], ['support', 'Support']];
+  var MODE_NAME = { hunt: 'Ultimate Hunt', wheel: 'Mystery Wheel', ladder: 'Hero Ladder', bingo: 'Hero Bingo', potg: 'This page' };
+  var HERO_DATA = window.HERO_DATA, HERO_IMAGES = HERO_DATA.images, HEROES = HERO_DATA.heroes, N = HEROES.length;
+  var BY = {}; HEROES.forEach(function (h) { BY[h.id] = h; });
+  var TAB_KEY = 'potg-tab', RANK_KEY = 'potg-rank';
+
+  function strip(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function mono(name) {
+    if (name === 'Soldier: 76') return '76';
+    var clean = strip(name), words = clean.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+    if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
+    return clean.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
+  }
+  function inClass(cid) { return HEROES.filter(function (h) { return h.cls === cid; }); }
+  function nameOf(pid) { return PLAYERS.filter(function (p) { return p.id === pid; })[0].name; }
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ---------- State: rows of the potg table, newest first ---------- */
+  var rows = [], loaded = false, canWrite = false, busy = false, sb = null;
+  var activePlayer = PLAYERS[0].id, rankMode = 'heroes', onlyMissing = {};
+  try { if (localStorage.getItem(RANK_KEY) === 'total') rankMode = 'total'; } catch (e) {}
+  function countsOf(pid) { var m = {}; rows.forEach(function (r) { if (r.player === pid && BY[r.hero]) m[r.hero] = (m[r.hero] || 0) + 1; }); return m; }
+  function summary(pid) {
+    var m = countsOf(pid), done = Object.keys(m).length, total = 0, best = null;
+    Object.keys(m).forEach(function (h) { total += m[h]; if (!best || m[h] > m[best]) best = h; });
+    return { counts: m, done: done, total: total, best: best };
+  }
+  function cmpRank(a, b) { return rankMode === 'total' ? (b.total - a.total || b.done - a.done) : (b.done - a.done || b.total - a.total); }
+
+  /* ---------- Theme ---------- */
+  var root = document.documentElement;
+  var SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  function isDark() { var t = root.getAttribute('data-theme'); if (t) return t === 'dark'; return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+  function paintThemeBtn() { $('#themeBtn').innerHTML = (isDark() ? SUN : MOON) + '<span>' + (isDark() ? 'Light mode' : 'Dark mode') + '</span>'; }
+  $('#themeBtn').addEventListener('click', function () {
+    var next = isDark() ? 'light' : 'dark'; root.setAttribute('data-theme', next);
+    try { localStorage.setItem('mystery-hub-theme', next); } catch (e) {}
+    paintThemeBtn();
+  });
+  paintThemeBtn();
+
+  /* ---------- Build ---------- */
+  var CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+  function cardHtml(h) {
+    var img = HERO_IMAGES[h.id];
+    var face = img ? '<img src="' + img + '" alt="">' : '<span class="mono">' + mono(h.name) + '</span>';
+    return '<article class="card" data-hero="' + h.id + '" style="--c: var(--' + h.cls + ')">' +
+      '<div class="tile">' + face + '<span class="check">' + CHECK + '</span><div class="nm">' + h.name + '</div></div>' +
+      '<div class="ctr"><button class="step" type="button" data-act="dec" aria-label="Remove one Play of the Game on ' + h.name + '">−</button>' +
+      '<output class="n">0</output><button class="step" type="button" data-act="inc" aria-label="Add one Play of the Game on ' + h.name + '">+</button></div></article>';
+  }
+  function buildPanel(p) {
+    var sec = document.createElement('section');
+    sec.className = 'panel'; sec.id = 'panel-' + p.id; sec.dataset.player = p.id;
+    sec.setAttribute('role', 'tabpanel'); sec.setAttribute('aria-labelledby', 'tab-' + p.id);
+    sec.innerHTML =
+      '<div class="summary">' +
+      '<div class="stat"><span class="num hot" data-s="total">0</span><span class="lbl">Plays of the Game</span></div>' +
+      '<div class="stat"><span class="num" data-s="done">0</span><span class="lbl">of ' + N + ' heroes</span></div>' +
+      '<div class="stat"><span class="num" data-s="missing">' + N + '</span><span class="lbl">Still missing</span></div>' +
+      '</div>' +
+      '<div class="overall"><div class="meter" role="img" aria-label="Heroes with a Play of the Game"><i data-s="bar"></i></div></div>' +
+      '<p class="allbadge" data-s="all" hidden>All ' + N + ' heroes collected!</p>' +
+      '<div class="controls"><label class="chk"><input type="checkbox" data-only> Show only missing heroes</label></div>' +
+      CLASS_META.map(function (c) {
+        var list = inClass(c[0]);
+        return '<section class="class" data-cls="' + c[0] + '" style="--c: var(--' + c[0] + ')">' +
+          '<div class="class-head"><h2>' + c[1] + '</h2><span class="cnt"><span data-s="cdone">0</span> / ' + list.length + '</span></div>' +
+          '<div class="meter"><i data-s="cbar"></i></div><div class="grid">' + list.map(cardHtml).join('') + '</div>' +
+          '<p class="empty-note" data-s="cempty" hidden>All ' + list.length + ' ' + c[1].toLowerCase() + ' heroes are done.</p></section>';
+      }).join('') +
+      '<section class="recent"><h2>Latest</h2><ul data-s="recent"></ul></section>';
+    return sec;
+  }
+  var tabsEl = $('#tabs'), panelsEl = $('#panels'), boardEl = $('#board'), panelEls = {}, boardRows = {};
+  PLAYERS.forEach(function (p) {
+    onlyMissing[p.id] = false;
+    var t = document.createElement('button');
+    t.type = 'button'; t.className = 'tab'; t.id = 'tab-' + p.id; t.dataset.player = p.id;
+    t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', 'panel-' + p.id);
+    t.innerHTML = '<span class="tname">' + p.name + '</span><span class="tmeta"><span data-tab-done>0</span> / ' + N + ' heroes</span>';
+    tabsEl.appendChild(t);
+    panelEls[p.id] = buildPanel(p); panelsEl.appendChild(panelEls[p.id]);
+    var li = document.createElement('li');
+    li.innerHTML = '<button class="lb" type="button" data-player="' + p.id + '"><span class="rank">1</span>' +
+      '<span class="who"><span>' + p.name + '</span><span class="lead" hidden>Leading</span></span>' +
+      '<span class="tot"><span data-b="big">0</span><small data-b="biglabel"></small></span>' +
+      '<span class="sub" data-b="sub"></span><span class="meter"><i data-b="bar"></i></span></button>';
+    boardEl.appendChild(li); boardRows[p.id] = li;
+  });
+  $('#rosterNote').textContent = N + ' heroes · Season 5 roster';
+
+  /* ---------- Render ---------- */
+  function fdate(s) { try { return new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function whereText(r) { var m = MODE_NAME[r.mode] || 'Unknown mode'; if (r.mode === 'bingo' && r.variant) m += r.variant === 'shared' ? ' (shared card)' : ' (own card)'; return m; }
+  function refreshPlayer(pid) {
+    var panel = panelEls[pid], s = summary(pid), only = onlyMissing[pid], ok = canWrite && !busy;
+    $('[data-s="total"]', panel).textContent = s.total;
+    $('[data-s="done"]', panel).textContent = s.done;
+    $('[data-s="missing"]', panel).textContent = N - s.done;
+    $('[data-s="bar"]', panel).style.width = (s.done / N * 100) + '%';
+    $('[data-s="all"]', panel).hidden = s.done < N;
+    $('#tab-' + pid + ' [data-tab-done]').textContent = s.done;
+    $$('.class', panel).forEach(function (sec) {
+      var cdone = 0, ctotal = 0, visible = 0;
+      $$('.card', sec).forEach(function (card) {
+        var n = s.counts[card.dataset.hero] || 0;
+        ctotal++; if (n > 0) cdone++;
+        $('.n', card).textContent = n;
+        card.classList.toggle('done', n > 0);
+        card.hidden = only && n > 0; if (!card.hidden) visible++;
+        $('[data-act="dec"]', card).disabled = !ok || n === 0;
+        $('[data-act="inc"]', card).disabled = !ok;
+      });
+      $('[data-s="cdone"]', sec).textContent = cdone;
+      $('[data-s="cbar"]', sec).style.width = (cdone / ctotal * 100) + '%';
+      $('[data-s="cempty"]', sec).hidden = visible !== 0;
+    });
+    var mine = rows.filter(function (r) { return r.player === pid && BY[r.hero]; }).slice(0, 8);
+    $('[data-s="recent"]', panel).innerHTML = mine.length ? mine.map(function (r) {
+      return '<li><b>' + BY[r.hero].name + '</b><span>' + whereText(r) + ' · ' + fdate(r.created_at) + '</span></li>';
+    }).join('') : '<li class="none">No Play of the Game yet.</li>';
+  }
+  function renderBoard() {
+    var list = PLAYERS.map(function (p) { var s = summary(p.id); s.id = p.id; return s; }).sort(cmpRank);
+    $$('.rm-btn').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === rankMode ? 'true' : 'false'); });
+    $('#rmNote').textContent = rankMode === 'total' ? 'Most Plays of the Game in total; heroes break ties.' : 'Most different heroes; total Plays of the Game break ties.';
+    list.forEach(function (r, i) {
+      r.rank = (i > 0 && list[i - 1].total === r.total && list[i - 1].done === r.done) ? list[i - 1].rank : i + 1;
+      var li = boardRows[r.id], byHeroes = rankMode !== 'total';
+      li.style.order = i;
+      $('.rank', li).textContent = r.rank;
+      $('[data-b="big"]', li).textContent = byHeroes ? r.done : r.total;
+      $('[data-b="biglabel"]', li).textContent = byHeroes ? '/ ' + N + ' heroes' : 'POTGs';
+      $('[data-b="sub"]', li).textContent = (byHeroes ? r.total + (r.total === 1 ? ' Play' : ' Plays') + ' of the Game' : r.done + ' / ' + N + ' heroes') +
+        (r.best ? ' · most on ' + BY[r.best].name + ' (' + r.counts[r.best] + ')' : '') + (r.done === N ? ' · all heroes!' : '');
+      $('[data-b="bar"]', li).style.width = (r.done / N * 100) + '%';
+      $('.lead', li).hidden = !(r.rank === 1 && r.total > 0);
+      $('.lb', li).setAttribute('aria-current', r.id === activePlayer ? 'true' : 'false');
+    });
+  }
+  function renderAll() { PLAYERS.forEach(function (p) { refreshPlayer(p.id); }); renderBoard(); }
+  $$('.rm-btn').forEach(function (b) {
+    b.addEventListener('click', function () { rankMode = b.dataset.mode; try { localStorage.setItem(RANK_KEY, rankMode); } catch (e) {} renderBoard(); });
+  });
+
+  /* ---------- Tabs ---------- */
+  function selectPlayer(pid, focus) {
+    activePlayer = pid;
+    PLAYERS.forEach(function (p) {
+      var on = p.id === pid, t = $('#tab-' + p.id);
+      t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1;
+      panelEls[p.id].hidden = !on;
+    });
+    if (focus) $('#tab-' + pid).focus();
+    renderBoard();
+    try { localStorage.setItem(TAB_KEY, pid); } catch (e) {}
+  }
+  tabsEl.addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (t) selectPlayer(t.dataset.player, false); });
+  tabsEl.addEventListener('keydown', function (e) {
+    var i = PLAYERS.map(function (p) { return p.id; }).indexOf(activePlayer);
+    if (e.key === 'ArrowRight') { selectPlayer(PLAYERS[(i + 1) % PLAYERS.length].id, true); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { selectPlayer(PLAYERS[(i + PLAYERS.length - 1) % PLAYERS.length].id, true); e.preventDefault(); }
+  });
+  boardEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.lb');
+    if (b) { selectPlayer(b.dataset.player, false); $('#tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  });
+
+  /* ---------- Status ---------- */
+  var SYNC_TEXT = { connecting: 'Connecting…', live: 'Live, shared with everyone', offline: 'Not connected', error: 'Could not save' };
+  function setMode(m) {
+    $('#sync').dataset.state = m; $('#syncText').textContent = SYNC_TEXT[m] || '';
+    var note = $('#notice');
+    if (m === 'offline') { note.textContent = 'The shared database could not be reached. Check your internet connection and reload the page.'; note.hidden = false; }
+    else if (m === 'error') { note.textContent = 'The last change could not be saved. Please try again.'; note.hidden = false; }
+    else note.hidden = true;
+  }
+  var toastTimer = null;
+  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2600); }
+
+  /* ---------- Writing: + adds a row, − deletes the newest row for that hero ---------- */
+  function step(pid, hid, delta) {
+    if (!canWrite || busy) return;
+    busy = true; renderAll();
+    var q;
+    if (delta > 0) q = sb.from('potg').insert({ player: pid, hero: hid, mode: 'potg' });
+    else {
+      var last = rows.filter(function (r) { return r.player === pid && r.hero === hid; })[0];
+      if (!last) { busy = false; renderAll(); return; }
+      q = sb.from('potg').delete().eq('id', last.id);
+    }
+    q.then(function (res) {
+      busy = false;
+      if (res.error) { setMode('error'); toast('Could not save. Please try again.'); }
+      loadAll();
+    }, function () { busy = false; setMode('error'); toast('Could not save. Please try again.'); loadAll(); });
+  }
+  panelsEl.addEventListener('click', function (e) {
+    var s = e.target.closest('button[data-act]'); if (!s) return;
+    step(s.closest('.panel').dataset.player, s.closest('.card').dataset.hero, s.dataset.act === 'inc' ? 1 : -1);
+  });
+  panelsEl.addEventListener('change', function (e) {
+    if (!e.target.matches('input[data-only]')) return;
+    var pid = e.target.closest('.panel').dataset.player; onlyMissing[pid] = e.target.checked; refreshPlayer(pid);
+  });
+
+  /* ---------- Loading ---------- */
+  function loadAll() {
+    if (!sb) return;
+    return sb.from('potg').select('id,player,hero,mode,variant,created_at').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(10000).then(function (res) {
+      if (res.error) { setMode(loaded ? 'error' : 'offline'); return; }
+      loaded = true; canWrite = true; rows = res.data || []; setMode('live'); renderAll();
+    }, function () { setMode(loaded ? 'error' : 'offline'); });
+  }
+  function connect() {
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') { setMode('offline'); return; }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    loadAll();
+    var t = null;
+    sb.channel('potg-changes').on('postgres_changes', { event: '*', schema: 'public', table: 'potg' }, function () { clearTimeout(t); t = setTimeout(loadAll, 150); }).subscribe();
+    setInterval(loadAll, 20000);
+  }
+
+  try { var tab = localStorage.getItem(TAB_KEY); if (PLAYERS.some(function (p) { return p.id === tab; })) activePlayer = tab; } catch (e) {}
+  selectPlayer(activePlayer, false);
+  renderAll();
+  connect();
+})();
+</script>
+</body>
+</html>

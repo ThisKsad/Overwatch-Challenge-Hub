@@ -1143,7 +1143,13 @@ img { max-width: 100%; }
   render();
   connect();
   window.__app = { state: function () { return state; } };
+  /* Play of the Game button: own cards log for the card shown, the shared card for the player ticking. */
+  window.POTG_CONTEXT = function () {
+    if (state.tab === 'shared') return { player: state.actor, mode: 'bingo', variant: 'shared' };
+    return { player: state.ownSel, mode: 'bingo', variant: state.tab === 'own' ? 'own' : null };
+  };
 })();
 </script>
+<script src="../assets/potg.js"></script>
 </body>
 </html>

@@ -865,6 +865,9 @@ var SUPABASE_KEY = 'sb_publishable_SREC_XokfKppXeP7rTgnMQ_-2ZyEXMp';
     setInterval(loadAll, 20000);
   }
 
+  /* Play of the Game button: logs for the player whose tab is open. */
+  window.POTG_CONTEXT = function () { return { player: activePlayer, mode: 'hunt' }; };
+
   /* ---------- Start ---------- */
   try {
     var tab = localStorage.getItem('ultimate-hunt-tab');
@@ -875,5 +878,6 @@ var SUPABASE_KEY = 'sb_publishable_SREC_XokfKppXeP7rTgnMQ_-2ZyEXMp';
   connect();
 })();
 </script>
+<script src="../assets/potg.js"></script>
 </body>
 </html>
