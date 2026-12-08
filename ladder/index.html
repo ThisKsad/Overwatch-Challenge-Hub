@@ -709,7 +709,10 @@ img { max-width: 100%; }
 
   paintDropHint(); paintThemeBtns(); connect();
   window.__app = { state: function () { return state; } };
+  /* Play of the Game button: logs for the selected ladder player. */
+  window.POTG_CONTEXT = function () { return { player: state.sel, mode: 'ladder' }; };
 })();
 </script>
+<script src="../assets/potg.js"></script>
 </body>
 </html>

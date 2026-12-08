@@ -502,4 +502,6 @@
 
   buildWheelCards(); paintThemeBtns(); connect();
   window.__app = { S: function () { return S; }, spin: spin, win: win, render: renderWheelPage };
+  /* Play of the Game button: all three wheels are on screen, so the picker starts with the player used last. */
+  window.POTG_CONTEXT = function () { return { player: null, mode: 'wheel' }; };
 })();
