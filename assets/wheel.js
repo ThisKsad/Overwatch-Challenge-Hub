@@ -42,6 +42,13 @@
     if (any) sb.from('game_results').insert({ mode: 'wheel', data: d }).then(function () {}, function () {});
   }
   function wonCount(pid) { return Object.keys(S.removed[pid]).length; }
+  // A new hero in the roster gets a random slot on each existing wheel instead of reshuffling it; unknown ids drop out.
+  function adaptOrder(ord) {
+    if (!Array.isArray(ord)) return ord;
+    var seen = {}, out = ord.filter(function (id) { if (!BY[id] || seen[id]) return false; seen[id] = 1; return true; });
+    HEROES.forEach(function (h) { if (!seen[h.id]) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, h.id); });
+    return out;
+  }
   function validOrder(ord) { return Array.isArray(ord) && ord.length === HEROES.length && ord.every(function (id) { return BY[id]; }) && new Set(ord).size === HEROES.length; }
   function sig(st) { return PLAYERS.map(function (p) { return Object.keys(st.removed[p.id]).sort().join(',') + '|' + st.order[p.id].join(','); }).join('#'); }
 
@@ -96,7 +103,9 @@
     removedRows.forEach(function (r) { if (next.removed[r.player] && BY[r.hero]) next.removed[r.player][r.hero] = true; });
     PLAYERS.forEach(function (pl) {
       var row = orderRows.filter(function (x) { return x.player === pl.id; })[0];
+      var adapted = row ? adaptOrder(row.hero_order) : null;
       if (row && validOrder(row.hero_order)) next.order[pl.id] = row.hero_order;
+      else if (adapted && validOrder(adapted)) { next.order[pl.id] = adapted; fix.push(pl.id); }
       else { next.order[pl.id] = (S && validOrder(S.order[pl.id])) ? S.order[pl.id] : shuffledIds(); fix.push(pl.id); }
     });
     if (st) {
@@ -318,7 +327,7 @@
         saveState(); renderWheelPage();
       });
       $('reset-' + p.id).addEventListener('click', function () {
-        confirmDlg('Reset ' + p.name + '\'s wheel?', 'All 54 heroes go back on ' + p.name + '\'s wheel and the ' + wonCount(p.id) + ' wins are cleared.', 'Reset wheel', 'Keep it', function () {
+        confirmDlg('Reset ' + p.name + '\'s wheel?', 'All ' + HEROES.length + ' heroes go back on ' + p.name + '\'s wheel and the ' + wonCount(p.id) + ' wins are cleared.', 'Reset wheel', 'Keep it', function () {
           archiveWheel([p.id]); S.removed[p.id] = {}; S.order[p.id] = shuffledIds();
           if (S.pending && S.pending.players.indexOf(p.id) >= 0) S.pending = null;
           saveState(); renderWheelPage(true); toast(p.name + '\'s wheel is full again');
@@ -381,7 +390,7 @@
       var card = $('card-' + pid);
       card.classList.toggle('off', !S.sel[pid] || done);
       var cb = $('sel-' + pid); cb.checked = !!S.sel[pid] && !done; cb.disabled = spinning || done;
-      $('meta-' + pid).textContent = done ? 'All 54 heroes won' : left + ' left · ' + wonCount(pid) + ' won';
+      $('meta-' + pid).textContent = done ? 'All ' + HEROES.length + ' heroes won' : left + ' left · ' + wonCount(pid) + ' won';
       $('mix-' + pid).innerHTML = CLASSES.map(function (k) { return '<span style="--c:var(--' + k[0] + ')"><i></i>' + k[1] + ' ' + c[k[0]] + '</span>'; }).join('');
       var res = $('res-' + pid);
       if (inRound && !spinning) {
@@ -464,7 +473,7 @@
     });
   }
   $('resetAllBtn').addEventListener('click', function () {
-    confirmDlg('Reset all wheels?', 'All 54 heroes go back on every wheel and all 162 wins are cleared.', 'Reset all wheels', 'Keep them', function () {
+    confirmDlg('Reset all wheels?', 'All ' + HEROES.length + ' heroes go back on every wheel and all ' + HEROES.length * PLAYERS.length + ' wins are cleared.', 'Reset all wheels', 'Keep them', function () {
       archiveWheel(PLAYERS.map(function (p) { return p.id; }));
       PLAYERS.forEach(function (p) { S.removed[p.id] = {}; S.order[p.id] = shuffledIds(); }); S.pending = null; lastWin = null; saveState();
       renderWheelPage(true); toast('All wheels are full again');

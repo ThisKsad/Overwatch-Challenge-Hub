@@ -447,7 +447,7 @@ img { max-width: 100%; }
       var s = h.per[p.id];
       return pcol(p.id, s.won, 'hunts won', [
         ['Hunts played', s.runs], ['Won / lost / draw', s.won + ' / ' + s.lost + ' / ' + s.draw], ['Win rate', pct(s.won, s.runs)],
-        ['Full 54-hero finishes', s.complete], ['Total ultimates', s.total],
+        ['Full ' + N + '-hero finishes', s.complete], ['Total ultimates', s.total],
         ['Average ultimates per hunt', avg(s.total, s.runs)], ['Average heroes done at the end', s.runs ? avg(s.done, s.runs) + ' / ' + N : '–'], ['Best hunt (ultimates)', s.best || '–']
       ]);
     }).join('') + '</div>';
