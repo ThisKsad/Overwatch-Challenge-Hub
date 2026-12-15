@@ -50,6 +50,11 @@
     '.potg-hero .c.new { background: var(--accent-fill, #f5a524); color: #1a1203; }' +
     '.potg-hero:hover, .potg-hero:focus-visible { box-shadow: 0 0 0 2px var(--bg, #fff), 0 0 0 4px var(--c); }' +
     '.potg-hero:disabled { opacity: .5; cursor: default; }' +
+    '.potg-tile { position: relative; }' +
+    '.potg-tile .potg-hero { width: 100%; }' +
+    '.potg-minus { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0; background: rgba(0,0,0,.72); color: #fff; font: 700 18px/24px var(--f-body, sans-serif); cursor: pointer; z-index: 1; }' +
+    '.potg-minus:hover, .potg-minus:focus-visible { background: var(--danger, #c0262d); }' +
+    '.potg-minus:disabled { opacity: .5; cursor: default; }' +
     '.potg-note { margin: 10px 0 0; font-size: 13px; color: var(--muted, #566074); }' +
     '.potg-toast { position: fixed; left: 50%; transform: translateX(-50%); z-index: 80; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 8px; background: var(--fg, #121826); color: var(--bg, #fff); font: 500 14px var(--f-body, sans-serif); display: flex; gap: 14px; align-items: center; }' +
     '.potg-toast button { background: none; border: 0; color: var(--accent-fill, #f5a524); font-weight: 700; cursor: pointer; font-size: 14px; }' +
@@ -97,15 +102,16 @@
       if (!list.length) return '';
       return '<section class="potg-cls" style="--c: var(--' + c[0] + ')"><h3>' + c[1] + '</h3><div class="potg-grid">' + list.map(function (h) {
         var n = cur.counts[h.id] || 0;
-        return '<button type="button" class="potg-hero" data-hero="' + h.id + '"' + (cur.busy ? ' disabled' : '') + ' aria-label="' + esc(h.name) + (n ? ', ' + n + ' so far' : ', first one') + '">' +
+        return '<div class="potg-tile"><button type="button" class="potg-hero" data-hero="' + h.id + '"' + (cur.busy ? ' disabled' : '') + ' aria-label="Add one on ' + esc(h.name) + (n ? ', ' + n + ' so far' : ', first one') + '">' +
           (IMG[h.id] ? '<img src="' + IMG[h.id] + '" alt="">' : '') +
-          '<span class="c' + (n ? '' : ' new') + '">' + (n ? n : 'new') + '</span><span class="n">' + esc(h.name) + '</span></button>';
+          '<span class="c' + (n ? '' : ' new') + '">' + (n ? n : 'new') + '</span><span class="n">' + esc(h.name) + '</span></button>' +
+          (n ? '<button type="button" class="potg-minus" data-minus="' + h.id + '"' + (cur.busy ? ' disabled' : '') + ' aria-label="Remove one on ' + esc(h.name) + '" title="Remove one">&minus;</button>' : '') + '</div>';
       }).join('') + '</div></section>';
     }).join('');
     listEl.innerHTML = html || '<p class="potg-note">No hero found.</p>';
     var done = HEROES.filter(function (h) { return cur.counts[h.id] > 0; }).length;
     var total = Object.keys(cur.counts).reduce(function (s, k) { return s + cur.counts[k]; }, 0);
-    noteEl.textContent = pname(cur.player) + ' has ' + total + ' Play' + (total === 1 ? '' : 's') + ' of the Game on ' + done + ' of ' + HEROES.length + ' heroes. Tap a hero to add one.';
+    noteEl.textContent = pname(cur.player) + ' has ' + total + ' Play' + (total === 1 ? '' : 's') + ' of the Game on ' + done + ' of ' + HEROES.length + ' heroes. Tap a hero to add one, or \u2212 to take back one logged by mistake.';
   }
   function loadCounts() {
     var pid = cur.player;
@@ -152,10 +158,29 @@
     }, function () { cur.busy = false; paintList(); toast('Could not save the Play of the Game. Please try again.'); });
   }
 
+  /* Take back one logged by mistake: deletes this player's newest POTG on that hero. */
+  function remove(hid) {
+    if (cur.busy || !BY[hid] || !(cur.counts[hid] > 0)) return;
+    var pid = cur.player;
+    cur.busy = true; paintList();
+    sb.from('potg').select('id').eq('player', pid).eq('hero', hid).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).then(function (res) {
+      var row = res.data && res.data[0];
+      if (res.error || !row) { cur.busy = false; paintList(); toast(res.error ? 'Could not remove it. Please try again.' : 'Nothing to remove.'); if (!res.error) loadCounts(); return; }
+      return sb.from('potg').delete().eq('id', row.id).then(function (r2) {
+        cur.busy = false;
+        if (r2.error) { paintList(); toast('Could not remove it. Please try again.'); return; }
+        if (pid === cur.player) { cur.counts[hid] = Math.max(0, (cur.counts[hid] || 1) - 1); if (!cur.counts[hid]) delete cur.counts[hid]; }
+        paintList(); notify();
+        toast('Removed one Play of the Game for ' + pname(pid) + ' on ' + BY[hid].name + '.');
+      });
+    }).then(null, function () { cur.busy = false; paintList(); toast('Could not remove it. Please try again.'); });
+  }
+
   fab.addEventListener('click', open);
   scrim.addEventListener('click', function (e) {
     if (e.target === scrim || e.target.closest('.potg-x')) { close(); return; }
     var p = e.target.closest('[data-pid]'); if (p) { choose(p.dataset.pid); return; }
+    var m = e.target.closest('[data-minus]'); if (m) { remove(m.dataset.minus); return; }
     var h = e.target.closest('[data-hero]'); if (h) save(h.dataset.hero);
   });
   findEl.addEventListener('input', paintList);
